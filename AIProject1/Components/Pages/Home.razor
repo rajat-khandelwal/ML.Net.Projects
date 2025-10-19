@@ -1,0 +1,316 @@
+﻿@page "/"
+@using Blazorise
+@using Blazorise.Charts
+@rendermode InteractiveServer
+
+<PageTitle>Smart Electricity Usage Predictor</PageTitle>
+
+<Container Fluid>
+    <Row>
+        <Column>
+            <Card Margin="Margin.Is3.FromBottom">
+                <CardBody>
+                    <CardTitle Size="5">Smart Electricity Usage Predictor</CardTitle>
+                    <CardText>
+                        Upload your daily electricity usage data (CSV format) to analyze patterns and predict future consumption.
+                    </CardText>
+                </CardBody>
+            </Card>
+        </Column>
+    </Row>
+
+    <Row>
+        <Column>
+            <Card Margin="Margin.Is3.FromBottom">
+                <CardBody>
+                    <CardTitle Size="6">Upload Data</CardTitle>
+                    <div class="mb-3">
+                        <label for="csvFileInput" class="form-label">Select CSV File:</label>
+                        <InputFile id="csvFileInput" 
+                                   OnChange="@HandleFileSelected" 
+                                   accept=".csv" 
+                                   class="form-control" 
+                                   multiple="false" />
+                        <div class="form-text">Please select a CSV file with columns: Date, Time, Unit, Temperature, Usage</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <Button Color="Color.Secondary" @onclick="TestConnection" Size="Size.Small">
+                            <Icon Name="IconName.Check" /> Test Connection
+                        </Button>
+                        <Button Color="Color.Primary" @onclick="TestPredictionChart" Size="Size.Small" Margin="Margin.Is2.FromStart">
+                            <Icon Name="IconName.ChartLine" /> Test Prediction Chart
+                        </Button>
+                        <Button Color="Color.Success" @onclick="GenerateTestData" Size="Size.Small" Margin="Margin.Is2.FromStart">
+                            <Icon Name="IconName.Add" /> Generate 5-Year Test Data
+                        </Button>
+                    </div>
+                    
+                    @if (uploadMessage != null)
+                    {
+                        <Alert Color="Color.Info" Visible="true" Margin="Margin.Is2.FromTop">
+                            <AlertMessage>@uploadMessage</AlertMessage>
+                        </Alert>
+                    }
+                </CardBody>
+            </Card>
+        </Column>
+    </Row>
+
+    @if (chartsInitialized && hasData)
+    {
+        <Row>
+            <Column ColumnSize="ColumnSize.Is12.Is6.OnDesktop">
+                <Card Margin="Margin.Is3.FromBottom">
+                    <CardBody>
+                        <CardTitle Size="6">Historical Usage Data</CardTitle>
+                        
+                        <!-- Date Range Filter -->
+                        <div class="mb-3 p-3 bg-light rounded">
+                            <h6 class="mb-2">📅 Date Range Filter</h6>
+                            <Row>
+                                <Column ColumnSize="ColumnSize.Is6">
+                                    <Field>
+                                        <FieldLabel>From Date:</FieldLabel>
+                                        <DateEdit TValue="DateOnly?" 
+                                                  Value="@filterStartDate" 
+                                                  ValueChanged="@OnStartDateChanged"
+                                                  Placeholder="Select start date" />
+                                    </Field>
+                                </Column>
+                                <Column ColumnSize="ColumnSize.Is6">
+                                    <Field>
+                                        <FieldLabel>To Date:</FieldLabel>
+                                        <DateEdit TValue="DateOnly?" 
+                                                  Value="@filterEndDate" 
+                                                  ValueChanged="@OnEndDateChanged"
+                                                  Placeholder="Select end date" />
+                                    </Field>
+                                </Column>
+                            </Row>
+                            <div class="mt-2">
+                                <Button Color="Color.Info" Size="Size.Small" @onclick="ResetToLastYearPeriod">
+                                    🔄 Reset to Last Year Same Period
+                                </Button>
+                                <Button Color="Color.Secondary" Size="Size.Small" @onclick="ShowAllData" Margin="Margin.Is1.FromStart">
+                                    📊 Show All Data
+                                </Button>
+                                <Button Color="Color.Warning" Size="Size.Small" @onclick="TestDateFilter" Margin="Margin.Is1.FromStart">
+                                    🔧 Test Date Filter
+                                </Button>
+                                <Button Color="Color.Danger" Size="Size.Small" @onclick="ForceChartUpdate" Margin="Margin.Is1.FromStart">
+                                    🔄 Force Chart Refresh
+                                </Button>
+                                <Button Color="Color.Dark" Size="Size.Small" @onclick="RecreateChart" Margin="Margin.Is1.FromStart">
+                                    🔄 Recreate Chart
+                                </Button>
+                            </div>
+                            
+                            <!-- Year Navigation Controls -->
+                            <div class="mt-3 p-3 bg-primary bg-opacity-10 rounded">
+                                <h6 class="mb-2">🗓️ Year-over-Year Navigation</h6>
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <Button Color="Color.Primary" 
+                                            Size="Size.Small" 
+                                            @onclick="NavigateToPreviousYear"
+                                            Disabled="@(!CanNavigatePrevious())"
+                                            Title="Navigate to previous year (same month period)">
+                                        ⬅️ Previous Year
+                                    </Button>
+                                    
+                                    <div class="text-center mx-3">
+                                        <strong>Current Year: @GetCurrentDisplayYear()</strong><br/>
+                                        <small class="text-muted">
+                                            Same period as predictions (@predictionStartDate.ToString("MMM yyyy"))
+                                        </small>
+                                    </div>
+                                    
+                                    <Button Color="Color.Primary" 
+                                            Size="Size.Small" 
+                                            @onclick="NavigateToNextYear"
+                                            Disabled="@(!CanNavigateNext())"
+                                            Title="Navigate to next year (same month period)">
+                                        Next Year ➡️
+                                    </Button>
+                                </div>
+                                
+                                @if (availableYears.Count > 0)
+                                {
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            <strong>Available years:</strong> 
+                                            @foreach (var year in availableYears)
+                                            {
+                                                @if (year == int.Parse(GetCurrentDisplayYear()))
+                                                {
+                                                    <span class="badge bg-primary me-1">@year</span>
+                                                }
+                                                else
+                                                {
+                                                    <button class="btn btn-outline-primary btn-sm me-1" 
+                                                            @onclick="() => NavigateToSpecificYear(year)"
+                                                            title="Jump to @year">
+                                                        @year
+                                                    </button>
+                                                }
+                                            }
+                                        </small>
+                                    </div>
+                                }
+                            </div>
+                            @if (filterStartDate != null && filterEndDate != null)
+                            {
+                                <div class="mt-2 p-2 bg-success bg-opacity-10 rounded">
+                                    <small class="text-success">
+                                        <strong>📊 Current Filter:</strong> 
+                                        @filterStartDate.Value.ToString("MMM dd, yyyy") - @filterEndDate.Value.ToString("MMM dd, yyyy") 
+                                        (@((filterEndDate.Value.DayNumber - filterStartDate.Value.DayNumber + 1)) days)
+                                    </small>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="mt-2 p-2 bg-warning bg-opacity-10 rounded">
+                                    <small class="text-warning">
+                                        <strong>⚠️ No Date Filter:</strong> Please select start and end dates to filter the data.
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                        
+                        <!-- Temperature Info -->
+                        <div class="mb-2 p-2 bg-info bg-opacity-10 rounded">
+                            <small class="text-info">
+                                <strong>🌡️ Temperature Display:</strong> Temperature values are scaled (× 0.1) to fit on the same chart as usage data. 
+                                Both metrics help show the correlation between weather and energy consumption.
+                            </small>
+                        </div>
+                        
+                        @if (uploadedChartData.Datasets?.Count > 0)
+                        {
+                            <div style="height: 400px;">
+                                <LineChart TItem="double" @ref="uploadedChart" Data="uploadedChartData" Options="uploadedChartOptions" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">No historical data available</div>
+                        }
+                    </CardBody>
+                </Card>
+            </Column>
+            
+            <Column ColumnSize="ColumnSize.Is12.Is6.OnDesktop">
+                <Card Margin="Margin.Is3.FromBottom">
+                    <CardBody>
+                        <CardTitle Size="6">Predicted Usage (Next 30 Days)</CardTitle>
+                        
+                        @if (predictedChartData.Datasets?.Count > 0)
+                        {
+                            <!-- Comparison Info -->
+                            <div class="mb-3 p-2 bg-success bg-opacity-10 rounded">
+                                <small class="text-success">
+                                    <strong>💡 Smart Comparison:</strong> The historical chart shows data from 
+                                    @if (filterStartDate != null && filterEndDate != null)
+                                    {
+                                        <span>@filterStartDate.Value.ToString("MMM yyyy")</span>
+                                    }
+                                    for easy comparison with predictions for 
+                                    @predictionStartDate.ToString("MMM yyyy").
+                                    <br/>
+                                    <strong>Year Difference:</strong> @Math.Abs(currentYearOffset) year(s) before predictions
+                                </small>
+                            </div>
+                            
+                            <!-- Temperature Info -->
+                            <div class="mb-2 p-2 bg-info bg-opacity-10 rounded">
+                                <small class="text-info">
+                                    <strong>🌡️ Temperature Display:</strong> Temperature values are scaled (× 0.1) to fit on the same chart as usage data. 
+                                    Both metrics help show the correlation between weather and energy consumption.
+                                </small>
+                            </div>
+                            
+                            <div style="height: 400px;">
+                                <LineChart TItem="double" @ref="predictedChart" Data="predictedChartData" Options="predictedChartOptions" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info">
+                                <div class="d-flex align-items-center">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    <span>Generating predictions...</span>
+                                </div>
+                            </div>
+                        }
+                    </CardBody>
+                </Card>
+            </Column>
+        </Row>
+        
+        <!-- Debug Information -->
+        <Row>
+            <Column>
+                <Card Margin="Margin.Is3.FromBottom">
+                    <CardBody>
+                        <CardTitle Size="6">Debug Information</CardTitle>
+                        <small class="text-muted">
+                            Charts Initialized: @chartsInitialized<br/>
+                            Has Data: @hasData<br/>
+                            Total Records: @allDailyData.Count<br/>
+                            Filtered Records: @(uploadedChartData.Datasets?.FirstOrDefault()?.Data?.Count ?? 0)<br/>
+                            Historical Datasets: @(uploadedChartData.Datasets?.Count ?? 0)<br/>
+                            Predicted Datasets: @(predictedChartData.Datasets?.Count ?? 0)<br/>
+                            Predicted Data Points: @(predictedChartData.Datasets?.FirstOrDefault()?.Data?.Count ?? 0)<br/>
+                            Filter Start Date: @(filterStartDate?.ToString("yyyy-MM-dd") ?? "Not Set")<br/>
+                            Filter End Date: @(filterEndDate?.ToString("yyyy-MM-dd") ?? "Not Set")<br/>
+                            Current Year Offset: @currentYearOffset<br/>
+                            Available Years: @(availableYears.Count > 0 ? string.Join(", ", availableYears) : "None")<br/>
+                            Can Navigate Previous: @CanNavigatePrevious()<br/>
+                            Can Navigate Next: @CanNavigateNext()<br/>
+                            @if (filterStartDate != null && filterEndDate != null)
+                            {
+                                <span>
+                                    Filter Period: @filterStartDate.Value.ToString("yyyy-MM-dd") to @filterEndDate.Value.ToString("yyyy-MM-dd")<br/>
+                                </span>
+                            }
+                            @if (allDailyData.Count > 0)
+                            {
+                                <span>
+                                    Data Range: @(allDailyData.Min(d => d.Date).ToString("yyyy-MM-dd")) to @(allDailyData.Max(d => d.Date).ToString("yyyy-MM-dd"))<br/>
+                                </span>
+                            }
+                            Prediction Period: @predictionStartDate.ToString("yyyy-MM-dd") to @predictionEndDate.ToString("yyyy-MM-dd")
+                        </small>                    </CardBody>
+                </Card>
+            </Column>
+        </Row>
+    }
+    else
+    {
+        <Row>
+            <Column>
+                <Card Margin="Margin.Is3.FromBottom">
+                    <CardBody>
+                        <CardTitle Size="6">Charts</CardTitle>
+                        <CardText>
+                            @if (!chartsInitialized)
+                            {
+                                <div class="d-flex align-items-center">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    <span>Initializing charts...</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <span>Upload a CSV file to see historical data and predictions.</span>
+                            }
+                        </CardText>
+                    </CardBody>
+                </Card>
+            </Column>
+        </Row>
+    }
+</Container>
+
+
