@@ -1,0 +1,17 @@
+@page "/upload"
+@using Microsoft.AspNetCore.Components.Forms
+
+
+<div class="upload-page">
+    <div class="upload-card">
+        <h2>Upload Document or C# Project File</h2>
+        <p class="upload-desc">Select PDF, .cs, .csproj, .sln, or other C# project files to upload.</p>
+        <InputFile OnChange="@OnInputFileChange" multiple class="upload-input" accept=".pdf,.cs,.csproj,.sln,.config,.json,.xml,.md" />
+        @if (!string.IsNullOrEmpty(StatusMessage))
+        {
+            <div class="upload-status">@StatusMessage</div>
+        }
+    </div>
+</div>
+
+

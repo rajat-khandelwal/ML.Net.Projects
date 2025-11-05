@@ -1,0 +1,71 @@
+
+.main-layout {
+    display: flex;
+    min-height: 100vh;
+    background: #f4f6fa;
+}
+
+.sidebar {
+    width: 220px;
+    background: #23272f;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.07);
+    min-height: 100vh;
+    position: relative;
+    z-index: 2;
+}
+
+.content-area {
+    flex: 1;
+    padding: 2.5rem 2rem;
+    background: #f4f6fa;
+    min-height: 100vh;
+    overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+    .main-layout {
+        flex-direction: column;
+    }
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+        box-shadow: none;
+    }
+    .content-area {
+        padding: 1.5rem 0.5rem;
+    }
+}
+
+#blazor-error-ui {
+    color-scheme: light only;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    padding: 1rem 1.5rem;
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    width: auto;
+    z-index: 1000;
+    font-size: 1rem;
+    display: none;
+}
+
+#blazor-error-ui.show {
+    display: block;
+}
+
+#blazor-error-ui .reload {
+    color: #0078d4;
+    text-decoration: underline;
+    margin-left: 1rem;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    float: right;
+    font-size: 1.2rem;
+    margin-left: 1rem;
+}
