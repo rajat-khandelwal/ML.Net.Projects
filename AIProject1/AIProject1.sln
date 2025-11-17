@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIProject1", "AIProject1.cs
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIChatApp", "..\AIChatApp\AIChatApp\AIChatApp.csproj", "{7B89424D-A9E9-A192-92D8-69D96A492BD8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "McpServer", "..\McpServer\McpServer.csproj", "{0DC3F776-551A-40E2-8248-9D34F98519A5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{7B89424D-A9E9-A192-92D8-69D96A492BD8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7B89424D-A9E9-A192-92D8-69D96A492BD8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7B89424D-A9E9-A192-92D8-69D96A492BD8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0DC3F776-551A-40E2-8248-9D34F98519A5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0DC3F776-551A-40E2-8248-9D34F98519A5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0DC3F776-551A-40E2-8248-9D34F98519A5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0DC3F776-551A-40E2-8248-9D34F98519A5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
